@@ -201,6 +201,9 @@ body::before {
   }
   .card[data-active] { pointer-events: auto; }
   .card[data-near] { will-change: transform; }
+  /* Prepared while still buried in the stack, so nothing is built at the moment it appears */
+  .card[data-near] :is(.rise, .person) { will-change: transform, opacity; }
+  .card[data-near] :is(.line, .digit > span) { will-change: transform, scale; }
   .card[data-away] { opacity: 0; }
   .sheet, .page { height: 100%; }
   .cover { min-height: 0; padding: 40px; }
@@ -258,8 +261,9 @@ body::before {
   .pressed { transition-property: color, text-shadow; transition-duration: 1.3s; transition-timing-function: ease-in; }
   .digit > span { transition-property: transform; transition-duration: 1.5s; transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
   .card:not([data-seen]) {
-    .rise { opacity: 0; transform: translateY(12px); }
-    .person { opacity: 0; transform: translateY(-12px) rotate(-3deg); }
+    /* Not quite zero: browsers skip painting what is fully invisible, then have to catch up */
+    .rise { opacity: .002; transform: translateY(12px); }
+    .person { opacity: .002; transform: translateY(-12px) rotate(-3deg); }
     .line-h { scale: 0 1; }
     .line-v { scale: 1 0; }
     .pressed { color: rgb(222 178 112 / .45); text-shadow: 0 1.5px 1px rgb(255 246 220 / .95), 0 -1px 1px rgb(110 60 20 / .5); }

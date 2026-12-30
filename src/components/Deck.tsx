@@ -5,13 +5,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 /** Must match the "pinned" media query in globals.css. */
 const PINNED = "(prefers-reduced-motion: no-preference) and (min-height: 560px)";
 /** How closely a card follows the scroll; lower is softer, with more trailing. */
-const STIFFNESS = 9;
-/** Most cards that may pass per second, so a hard flick still shows each one going by. */
-const MAX_SPEED = 3;
+const STIFFNESS = 6;
+/** How far ahead, in cards, the scroll may pull. Keeps a hard flick near three cards a second. */
+const MAX_LEAD = 1;
 const WEDDING = Date.parse("2027-02-02T15:30:00+05:30");
 
 /** Share of each screen of scrolling, at either end, during which a card lies still. */
-const REST = 0.12;
+const REST = 0.06;
 
 /**
  * A pinned stack of cards over ordinary page scrolling: nothing is locked or snapped. The top
@@ -57,7 +57,7 @@ export function Deck({ children }: { children: ReactNode }) {
         const d = n - pos;
         const away = d <= -0.999 || d > 3.2;
         c.toggleAttribute("data-away", away);
-        c.toggleAttribute("data-near", d > -1 && d < 2);
+        c.toggleAttribute("data-near", d > -1 && d < 3);
         if (away) return;
         const lift = Math.min(1, Math.max(0, -d));
         const depth = Math.min(3, Math.max(0, d));
@@ -70,21 +70,20 @@ export function Deck({ children }: { children: ReactNode }) {
     const tick = (now: number) => {
       const dt = Math.min(48, now - last) / 1000;
       last = now;
-      const t = target();
+      const goal = target();
+      const t = Math.min(pos + MAX_LEAD, Math.max(pos - MAX_LEAD, goal));
       // A critically damped spring: cards gather speed and settle without a jolt or a bounce.
       const gap = pos - t;
       const pull = (speed + STIFFNESS * gap) * dt;
       const fade = Math.exp(-STIFFNESS * dt);
-      const next = t + (gap + pull) * fade;
-      const most = MAX_SPEED * dt;
-      speed = Math.min(MAX_SPEED, Math.max(-MAX_SPEED, (speed - STIFFNESS * pull) * fade));
-      pos += Math.min(most, Math.max(-most, next - pos));
-      if (Math.abs(pos - t) < 0.0004 && Math.abs(speed) < 0.004) {
-        pos = t;
+      pos = t + (gap + pull) * fade;
+      speed = (speed - STIFFNESS * pull) * fade;
+      if (Math.abs(pos - goal) < 0.0002 && Math.abs(speed) < 0.002) {
+        pos = goal;
         speed = 0;
       }
       paint();
-      frame = pos === t ? 0 : requestAnimationFrame(tick);
+      frame = pos === goal ? 0 : requestAnimationFrame(tick);
     };
     // Used by "Open the invitation" and keyboard focus only; any scroll input takes over.
     let glide = 0;
@@ -154,6 +153,15 @@ export function Deck({ children }: { children: ReactNode }) {
     const clock = setInterval(count, 10_000);
 
     cards = [...deck.querySelectorAll<HTMLElement>(".card")].filter((c) => getComputedStyle(c).display !== "none");
+    // Decode every picture up front, one at a time, so none has to be prepared mid-scroll.
+    let mounted = true;
+    void (async () => {
+      for (const img of deck.querySelectorAll("img")) {
+        if (!mounted) return;
+        await img.decode().catch(() => {});
+      }
+    })();
+
     distance = step();
     pos = target();
     paint();
@@ -165,6 +173,7 @@ export function Deck({ children }: { children: ReactNode }) {
     deck.addEventListener("focusin", onFocus);
     deck.addEventListener("click", onClick);
     return () => {
+      mounted = false;
       cancelAnimationFrame(frame);
       halt();
       clearInterval(clock);
