@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 import frame from "@/assets/frame-oval.webp";
-import { Card, delay } from "./Card";
+import { delay } from "./Opening";
 
 export type Person = { photo: StaticImageData; name: string; lines?: string[] };
 type Side = { grandparents: [Person, Person]; parent: Person };
@@ -25,10 +25,10 @@ function Portrait({ person, at }: { person: Person; at: number }) {
   );
 }
 
-export function FamilyTree({ family, order }: { family: Family; order: number }) {
+export function FamilyTree({ family }: { family: Family }) {
   return (
-    <Card order={order} className="tree">
-      <h2 className="rise text-center font-bold uppercase text-rust">{family.title}</h2>
+    <section className="tree" data-reveal>
+      <h2 className="rise">{family.title}</h2>
       <div className="branches">
         {family.sides.map(({ grandparents, parent }, s) => (
           <div key={parent.name} className="flex flex-col">
@@ -46,6 +46,6 @@ export function FamilyTree({ family, order }: { family: Family; order: number })
         ))}
       </div>
       <div className="child"><Portrait person={family.child} at={2350} /></div>
-    </Card>
+    </section>
   );
 }
