@@ -1,6 +1,9 @@
 import Image, { type StaticImageData } from "next/image";
+import type { CSSProperties } from "react";
 import frame from "@/assets/frame-oval.webp";
-import { delay } from "./Opening";
+
+/** When each portrait and line arrives, in ms: grandparents, then parents, then the couple */
+const delay = (ms: number) => ({ "--d": ms }) as CSSProperties;
 
 export type Person = { photo: StaticImageData; name: string; lines?: string[] };
 type Side = { grandparents: [Person, Person]; parent: Person };
@@ -11,10 +14,10 @@ function Portrait({ person, at }: { person: Person; at: number }) {
     <figure className="person" style={delay(at)}>
       <div className="relative aspect-[322/448] w-(--f)">
         <Image
-          src={person.photo} alt="" sizes="172px"
+          src={person.photo} alt="" sizes="(max-aspect-ratio: 1/1) 27vw, 180px"
           className="absolute left-[2.5%] top-[10%] h-[84.5%] w-[95%] rounded-[50%] object-cover"
         />
-        <Image src={frame} alt="" sizes="172px" className="absolute inset-0 size-full" />
+        <Image src={frame} alt="" sizes="(max-aspect-ratio: 1/1) 27vw, 180px" className="absolute inset-0 size-full" />
       </div>
       <figcaption>
         {person.lines
@@ -27,8 +30,8 @@ function Portrait({ person, at }: { person: Person; at: number }) {
 
 export function FamilyTree({ family }: { family: Family }) {
   return (
-    <section className="tree" data-reveal>
-      <h2 className="rise">{family.title}</h2>
+    <section className="page-text paper tree">
+      <h2>{family.title}</h2>
       <div className="branches">
         {family.sides.map(({ grandparents, parent }, s) => (
           <div key={parent.name} className="flex flex-col">

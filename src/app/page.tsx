@@ -1,9 +1,12 @@
 import Image from "next/image";
-import { Blossoms, Diyas, Event, Sunbeams, Venue } from "@/components/Event";
+import { Countdown } from "@/components/Countdown";
+import { Envelope } from "@/components/Envelope";
+import { Blossoms, Diyas, Scene, Sunbeams, Venue } from "@/components/Event";
 import { FamilyTree } from "@/components/FamilyTree";
-import { Motion } from "@/components/Motion";
-import { Doors, Gate, Hero, Petals, Toran, delay } from "@/components/Opening";
+import { Palace, Title } from "@/components/Panels";
+import { Slides, type Chapter } from "@/components/Slides";
 import { gada, shah } from "@/content/families";
+import medallion from "@/assets/medallion.webp";
 import shiva from "@/assets/shiva.webp";
 import haldi from "@/assets/scene-haldi.webp";
 import wedding from "@/assets/scene-wedding.webp";
@@ -11,122 +14,154 @@ import reception from "@/assets/scene-reception.webp";
 
 const gymkhana = "Dadar Parsee Colony Gymkhana, Dr. Babasaheb Ambedkar Road, Dadar East, Mumbai";
 
-export default function Home() {
-  return (
-    <>
-      <Motion />
-      <Gate />
-      <Petals />
-      <main>
-        <Hero />
-        <Doors />
-
-        <div className="parchment">
-          <i aria-hidden className="crown" />
-          <section className="message" data-reveal>
-            <div className="rise">
-              <p>In Shaivism, Samarasya is the perfect union of two cosmic energies: Shiva and Parvati.</p>
-              <p>Just as their union is timeless and inseparable, may this new bond between <strong>Himakshi &amp; Jatan</strong> be blessed with enduring love, unwavering commitment and deep understanding, today and always.</p>
-            </div>
-            <div lang="gu" className="rise" style={delay(250)}>
-              <p>શૈવ દર્શનમાં, સમરસ્ય એટલે બે દિવ્ય શક્તિઓ — શિવ અને પાર્વતીના સંપૂર્ણ મિલનનું પ્રતીક.</p>
-              <p>જેમ તેમનું મિલન શાશ્વત અને અતૂટ છે, તેમ <strong>હિમાક્ષી અને જતનના</strong> આ નવા સંબંધને પણ: અખંડ પ્રેમ, અડગ પ્રતિબદ્ધતા અને ઊંડી સમજણનો આશીર્વાદ પ્રાપ્ત થાય — આજે અને સદાય.</p>
-            </div>
-          </section>
-          <FamilyTree family={shah} />
+// One chapter per page.
+const chapters: Chapter[] = [
+  {
+    id: "invitation", name: "Invitation",
+    panels: [
+        <Palace key="hero">
+          <div className="names">
+            <p>Together with their families</p>
+            <h1><span>Himakshi</span> <em>&amp;</em> <span>Jatan</span></h1>
+            <p>are getting married!</p>
+            <p className="names-date">2nd February 2027</p>
+          </div>
+        </Palace>,
+    ],
+  },
+  {
+    id: "samarasya", name: "Samarasya",
+    panels: [
+        <div key="sam-l" className="union">
+          <Title word="Samarasya" half="left" />
+          <Image src={medallion} alt="Engraving of Shiva and Parvati dancing among lotuses" sizes="(max-aspect-ratio: 1/1) 80vw, 36vw" loading="eager" className="medallion" />
+          <div className="union-text">
+            <h2>Samarasya</h2>
+            <p>Two souls, one harmony</p>
+            <p lang="gu">બે આત્માઓ, એક સમરસતા</p>
+          </div>
+        </div>,
+        <div key="sam-r" className="page-text paper titled message">
+          <Title word="Samarasya" half="right" />
+          <p>In Shaivism, Samarasya is the perfect union of two cosmic energies: Shiva and Parvati.</p>
+          <p>Just as their union is timeless and inseparable, may this new bond between <strong>Himakshi &amp; Jatan</strong> be blessed with enduring love, unwavering commitment and deep understanding, today and always.</p>
           <i aria-hidden className="divider" />
-          <FamilyTree family={gada} />
-        </div>
-
-        <div className="events">
-          <i aria-hidden className="hem" />
-          <Event image={haldi} effect={<Sunbeams />} alt="Trays of haldi, marigolds and mehendi cones beneath a carved stone arch">
-            <div className="rise">
-              <p>|| Shri Ganeshay Namah ||</p>
-              <p>|| Shri Mamal Mataye Namah ||</p>
-              <p>|| Shri Jakh Dadaye Namah ||</p>
-            </div>
-            <p className="rise" style={delay(120)}>Dungarshi Jagshi Shah family invites you to their daughter Himakshi’s</p>
-            <h2 className="rise" style={delay(240)}>Samorta - Mehendi - Haldi</h2>
-            <div className="rise when" style={delay(360)}>
-              <p>31st January 2027</p>
-              <p className="time">11am onwards</p>
-            </div>
-            <div className="rise" style={delay(480)}>
-              <Venue
-                lines={["Hotel Sai Palace Grand,", "2nd Floor, Celebration Banquet,", "Evershine Nagar, Link Road, Malad West"]}
-                query="Hotel Sai Palace Grand, Evershine Nagar, Link Road, Malad West, Mumbai"
-              />
-            </div>
-            <p className="rise note" style={delay(600)}>Valet parking available</p>
-          </Event>
-
-          <Event image={wedding} effect={<Blossoms />} alt="A palace courtyard with a flower-decked palanquin and a caparisoned elephant">
-            <div className="rise">
-              <i role="img" aria-label="Shri Ganesha" className="ganesha" />
-              <h2>Wedding Ceremony</h2>
-            </div>
-            <p className="rise" style={delay(120)}>We, Namrata and Ajay, request your gracious presence on the wedding occasion of our daughter</p>
-            <div className="rise" style={delay(240)}>
-              <p className="couple">Himakshi <em>with</em> Jatan</p>
-              <p className="note">(S/o Mrs. Nita and Mr. Paresh Mahendra Gada)</p>
-            </div>
-            <div className="rise when" style={delay(360)}>
-              <p>2nd February 2027</p>
-              <div className="times">
-                <p>Samaiyu: <span className="time">3:30pm</span></p>
-                <p>Hast Melap: <span className="time">4:00pm</span></p>
-              </div>
-            </div>
-            <p className="rise" style={delay(440)}>Invite for 2 people</p>
-            <div className="rise" style={delay(520)}>
-              <Venue lines={["Dadar Parsee Colony Gymkhana", "Dr. Babasaheb Ambedkar Road", "Dadar East"]} query={gymkhana} />
-            </div>
-            <p className="rise note" style={delay(600)}>Valet parking available</p>
-          </Event>
-
-          <Event image={reception} effect={<Diyas />} alt="A vintage convertible with a Just Married sign in a lamplit palace courtyard">
-            <div className="rise">
-              <Image src={shiva} alt="Lord Shiva" className="mx-auto h-24 w-auto" />
-              <h2>Reception</h2>
-            </div>
-            <p className="rise" style={delay(120)}>Two families, two hearts and one beautiful bond to cherish forever. With immense joy, we invite you to celebrate the reception of</p>
-            <p className="rise couple" style={delay(240)}>Himakshi <em>and</em> Jatan</p>
-            <div className="rise when" style={delay(360)}>
-              <p>2nd February 2027</p>
-              <p className="time">6pm to 9pm</p>
-            </div>
-            <div className="rise" style={delay(480)}>
-              <Venue lines={["Dadar Parsee Colony Gymkhana", "Dr. Babasaheb Ambedkar Road, Dadar East"]} query={gymkhana} />
-            </div>
-            <p className="rise italic" style={delay(540)}>Only Blessings</p>
-            <div className="rise" style={delay(600)}>
-              <p>Awaiting your presence,</p>
-              <p>Mrs. Parul &amp; Mr. Manish Shah,</p>
-              <p>Mrs. Ami &amp; Mr. Rajesh Shah,</p>
-              <p>Mrs. Namrata &amp; Mr. Ajay Shah and family</p>
-            </div>
-            <p className="rise note" style={delay(660)}>Valet parking available</p>
-          </Event>
-        </div>
-
-        <footer className="closing" data-scrub="pass">
-          <i aria-hidden className="sun" />
-          <i aria-hidden className="palace palace-far" />
-          <i aria-hidden className="palace palace-near" />
-          <div className="closing-text" data-reveal>
-            <p lang="gu" className="closing-gu rise">હિમાક્ષી &amp; જતન</p>
-            <p className="closing-names rise" style={delay(200)}>Himakshi &amp; Jatan</p>
-            <p className="rise" style={delay(300)}>2nd February 2027</p>
-            <div className="countdown rise" style={delay(450)}>
-              {["days", "hours", "minutes", "seconds"].map((u) => (
-                <div key={u}><b data-unit={u}>--</b><span>{u}</span></div>
-              ))}
+          <div lang="gu">
+            <p>શૈવ દર્શનમાં, સમરસ્ય એટલે બે દિવ્ય શક્તિઓ — શિવ અને પાર્વતીના સંપૂર્ણ મિલનનું પ્રતીક.</p>
+            <p>જેમ તેમનું મિલન શાશ્વત અને અતૂટ છે, તેમ <strong>હિમાક્ષી અને જતનના</strong> આ નવા સંબંધને પણ: અખંડ પ્રેમ, અડગ પ્રતિબદ્ધતા અને ઊંડી સમજણનો આશીર્વાદ પ્રાપ્ત થાય — આજે અને સદાય.</p>
+          </div>
+        </div>,
+    ],
+  },
+  {
+    id: "families", name: "Families",
+    panels: [
+        <FamilyTree key="shah" family={shah} />,
+        <FamilyTree key="gada" family={gada} />,
+    ],
+  },
+  {
+    id: "haldi", name: "Haldi",
+    panels: [
+        <Scene key="haldi-l" image={haldi} effect={<Sunbeams />} alt="Trays of haldi, marigolds and mehendi cones beneath a carved stone arch">
+          <Title word="Haldi" half="left" />
+        </Scene>,
+        <div key="haldi-r" className="page-text paper titled">
+          <Title word="Haldi" half="right" />
+          <div className="invocation">
+            <p>|| Shri Ganeshay Namah ||</p>
+            <p>|| Shri Mamal Mataye Namah ||</p>
+            <p>|| Shri Jakh Dadaye Namah ||</p>
+          </div>
+          <p>Dungarshi Jagshi Shah family invites you to their daughter Himakshi’s</p>
+          <h2>Samorta - Mehendi - Haldi</h2>
+          <div className="when">
+            <p>31st January 2027</p>
+            <p className="time">11am onwards</p>
+          </div>
+          <Venue
+            lines={["Hotel Sai Palace Grand,", "2nd Floor, Celebration Banquet,", "Evershine Nagar, Link Road, Malad West"]}
+            query="Hotel Sai Palace Grand, Evershine Nagar, Link Road, Malad West, Mumbai"
+          />
+          <p className="note">Valet parking available</p>
+        </div>,
+    ],
+  },
+  {
+    id: "wedding", name: "Wedding",
+    panels: [
+        <Scene key="wedding-l" image={wedding} effect={<Blossoms />} alt="A palace courtyard with a flower-decked palanquin and a caparisoned elephant">
+          <Title word="Wedding" half="left" />
+        </Scene>,
+        <div key="wedding-r" className="page-text paper titled">
+          <Title word="Wedding" half="right" />
+          <i role="img" aria-label="Shri Ganesha" className="ganesha" />
+          <h2>Wedding Ceremony</h2>
+          <p>We, Namrata and Ajay, request your gracious presence on the wedding occasion of our daughter</p>
+          <div>
+            <p className="couple">Himakshi <em>with</em> Jatan</p>
+            <p className="note">(S/o Mrs.&nbsp;Nita and Mr.&nbsp;Paresh Mahendra Gada)</p>
+          </div>
+          <div className="when">
+            <p>2nd February 2027</p>
+            <div className="times">
+              <p>Samaiyu: <span className="time">3:30pm</span></p>
+              <p>Hast Melap: <span className="time">4:00pm</span></p>
             </div>
           </div>
-          <Toran />
-        </footer>
-      </main>
-    </>
+          <p>Invite for 2 people</p>
+          <Venue lines={["Dadar Parsee Colony Gymkhana", "Dr. Babasaheb Ambedkar Road", "Dadar East"]} query={gymkhana} />
+          <p className="note">Valet parking available</p>
+        </div>,
+    ],
+  },
+  {
+    id: "reception", name: "Reception",
+    panels: [
+        <Scene key="reception-l" image={reception} effect={<Diyas />} alt="A vintage convertible with a Just Married sign in a lamplit palace courtyard">
+          <Title word="Reception" half="left" />
+        </Scene>,
+        <div key="reception-r" className="page-text paper titled dense">
+          <Title word="Reception" half="right" />
+          <Image src={shiva} alt="Lord Shiva" className="shiva" />
+          <h2 className="said">Reception</h2>
+          <p>Two families, two hearts and one beautiful bond to cherish forever. With immense joy, we invite you to celebrate the reception of</p>
+          <p className="couple">Himakshi <em>and</em> Jatan</p>
+          <div className="when">
+            <p>2nd February 2027</p>
+            <p className="time">6pm to 9pm</p>
+          </div>
+          <Venue lines={["Dadar Parsee Colony Gymkhana", "Dr. Babasaheb Ambedkar Road, Dadar East"]} query={gymkhana} />
+          <p className="blessings">Only Blessings</p>
+          <div>
+            <p>Awaiting your presence,</p>
+            <p>Mrs. Parul &amp; Mr.&nbsp;Manish&nbsp;Shah,</p>
+            <p>Mrs. Ami &amp; Mr.&nbsp;Rajesh&nbsp;Shah,</p>
+            <p>Mrs. Namrata &amp; Mr.&nbsp;Ajay&nbsp;Shah and family</p>
+          </div>
+          <p className="note">Valet parking available</p>
+        </div>,
+    ],
+  },
+  {
+    id: "countdown", name: "Countdown",
+    panels: [
+        <Palace key="end" night>
+          <div className="closing">
+            <p lang="gu" className="closing-gu">હિમાક્ષી &amp; જતન</p>
+            <p className="closing-names">Himakshi &amp; Jatan</p>
+            <p>2nd February 2027</p>
+            <Countdown />
+          </div>
+        </Palace>,
+    ],
+  },
+];
+
+export default function Home() {
+  return (
+    <Envelope>
+      <Slides chapters={chapters} />
+    </Envelope>
   );
 }

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Rasa, Rozha_One } from "next/font/google";
+import { Courier_Prime, Noto_Sans_Gujarati } from "next/font/google";
 import "./globals.css";
 
-const display = Rozha_One({ variable: "--font-rozha", subsets: ["latin"], weight: "400" });
-// One family for both languages: Rasa draws Latin and Gujarati together.
-const text = Rasa({ variable: "--font-rasa", subsets: ["latin", "gujarati"], style: ["normal", "italic"] });
+// The same two families as the printed e-vite.
+const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"] });
+const italic = Courier_Prime({ variable: "--font-courier-italic", subsets: ["latin"], weight: "400", style: "italic", preload: false });
+const gujarati = Noto_Sans_Gujarati({ variable: "--font-gujarati", subsets: ["gujarati"] });
 
 export const metadata: Metadata = {
   title: "Himakshi & Jatan | 2nd February 2027",
@@ -17,7 +18,7 @@ export const viewport: Viewport = { themeColor: "#3a0d0f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html lang="en" className={`${courier.variable} ${italic.variable} ${gujarati.variable}`}>
       <body>{children}</body>
     </html>
   );
