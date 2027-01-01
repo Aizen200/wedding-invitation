@@ -7,6 +7,8 @@ export type Chapter = {
   name: string;
   /** The artwork, and the details beside it */
   panels: ReactNode[];
+  /** On phones, give each panel a page of its own instead of sharing one */
+  split?: boolean;
 };
 
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -21,8 +23,8 @@ const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 export function Slides({ chapters }: { chapters: Chapter[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const turnBy = useRef<(step: number) => void>(() => {});
-  const [now, setNow] = useState(0);
-  const last = chapters.length - 1;
+  // `panel` is set only while a split chapter is showing one panel at a time.
+  const [now, setNow] = useState<{ page: number; pages: number; chapter: number; panel?: number }>({ page: 0, pages: chapters.length, chapter: 0 });
 
   useEffect(() => {
     const root = stage.current!;
@@ -30,22 +32,30 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const tall = window.matchMedia("(max-aspect-ratio: 1/1)");
 
+    /** What turns as one page: a whole chapter, or a single panel of a split chapter on phones */
+    type Page = { el: HTMLElement; chapter: number; panel?: number };
+    const paginate = (): Page[] => slides.flatMap((el, chapter): Page[] =>
+      tall.matches && chapters[chapter].split
+        ? [...el.querySelectorAll<HTMLElement>(".panel")].map((p, panel) => ({ el: p, chapter, panel }))
+        : [{ el, chapter }]);
+    let pages = paginate();
+
     let current = 0;
     let pos = 0;
     let frame = 0;
 
-    const paint = () => slides.forEach((el, i) => {
+    const paint = () => pages.forEach(({ el }, i) => {
       const turn = pos - i; // 0 to 1: lifting away. Below 0: waiting underneath
       const under = turn < 0 && turn > -1;
-      el.style.zIndex = String(slides.length - i);
+      el.style.zIndex = String(pages.length - i);
       el.style.transform = turn > 0 && turn < 1 ? `perspective(300svh) rotateX(${(90 * turn ** 0.75).toFixed(3)}deg)` : "";
       el.style.setProperty("--shade", (under ? -turn * 0.72 : turn > 0 ? turn * 0.4 : 0).toFixed(3));
       el.style.visibility = Math.abs(turn) < 1 ? "" : "hidden";
     });
 
     /** The page lies flat: let its arrival animation play. It is reset once the page is out of sight. */
-    const settle = () => slides.forEach((el, i) => {
-      for (const panel of el.children) panel.toggleAttribute("data-seen", i === current);
+    const settle = () => pages.forEach(({ el, panel }, i) => {
+      for (const p of panel === undefined ? el.children : [el]) p.toggleAttribute("data-seen", i === current);
     });
 
     const glide = (to: number, released = false) => {
@@ -73,9 +83,10 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     };
 
     const go = (to: number, released = false) => {
-      current = clamp(to, 0, last);
-      setNow(current);
-      history.replaceState(history.state, "", current ? `#${chapters[current].id}` : location.pathname + location.search);
+      current = clamp(to, 0, pages.length - 1);
+      const { chapter, panel } = pages[current];
+      setNow({ page: current, pages: pages.length, chapter, panel });
+      history.replaceState(history.state, "", current ? `#${chapters[chapter].id}` : location.pathname + location.search);
       glide(current, released);
     };
     turnBy.current = (d) => go(current + d);
@@ -90,7 +101,16 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
       }
     };
     /** The chapter named in the address, or the opening page */
-    const linked = () => Math.max(0, chapters.findIndex((c) => c.id === location.hash.slice(1)));
+    const linked = () => Math.max(0, pages.findIndex((p) => chapters[p.chapter].id === location.hash.slice(1)));
+
+    /** The phone was turned: the same chapter may now be one page or two. */
+    const repaginate = () => {
+      const { chapter } = pages[current];
+      for (const { el } of pages) el.removeAttribute("style");
+      pages = paginate();
+      pos = pages.findIndex((p) => p.chapter === chapter);
+      go(pos);
+    };
     const fromHash = () => go(linked());
 
     // --- drag up or down, or swipe sideways ---
@@ -119,7 +139,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
         return;
       }
       if (still.matches || grab.axis === "x") return;
-      pos = clamp(grab.pos - dy / root.clientHeight, Math.max(0, grab.stop - 1), Math.min(last, grab.stop + 1));
+      pos = clamp(grab.pos - dy / root.clientHeight, Math.max(0, grab.stop - 1), Math.min(pages.length - 1, grab.stop + 1));
       paint();
     };
     const up = (e: PointerEvent) => {
@@ -167,7 +187,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || root.closest("[inert]")) return; // still in the envelope
       const now = current;
-      const to = { ArrowRight: now + 1, ArrowDown: now + 1, PageDown: now + 1, ArrowLeft: now - 1, ArrowUp: now - 1, PageUp: now - 1, Home: 0, End: last }[e.key];
+      const to = { ArrowRight: now + 1, ArrowDown: now + 1, PageDown: now + 1, ArrowLeft: now - 1, ArrowUp: now - 1, PageUp: now - 1, Home: 0, End: pages.length - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault();
       go(to);
@@ -179,6 +199,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     go(current);
     fit();
     document.fonts.ready.then(fit);
+    tall.addEventListener("change", repaginate);
     window.addEventListener("resize", fit);
     window.addEventListener("hashchange", fromHash);
     window.addEventListener("keydown", key);
@@ -191,6 +212,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     root.addEventListener("click", click, true);
     return () => {
       cancelAnimationFrame(frame);
+      tall.removeEventListener("change", repaginate);
       window.removeEventListener("resize", fit);
       window.removeEventListener("hashchange", fromHash);
       window.removeEventListener("keydown", key);
@@ -202,15 +224,15 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
       root.removeEventListener("pointercancel", up);
       root.removeEventListener("click", click, true);
     };
-  }, [chapters, last]);
+  }, [chapters]);
 
   return (
     <div ref={stage} className="stage">
       <main className="slides">
         {chapters.map((c, i) => (
-          <section key={c.id} aria-label={c.name} className="slide">
+          <section key={c.id} aria-label={c.name} className="slide" data-split={c.split || undefined}>
             {c.panels.map((panel, k) => {
-              const open = i === now;
+              const open = i === now.chapter && (now.panel ?? k) === k;
               return <div key={k} className="panel" inert={!open} data-active={open || undefined}>{panel}</div>;
             })}
           </section>
@@ -219,9 +241,9 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
 
       {/* Keyboard and screen-reader controls: they appear only when focused */}
       <div className="controls">
-        <button type="button" disabled={now === 0} onClick={() => turnBy.current(-1)}>Previous page</button>
-        <button type="button" disabled={now === last} onClick={() => turnBy.current(1)}>Next page</button>
-        <p aria-live="polite">{chapters[now].name}, page {now + 1} of {chapters.length}</p>
+        <button type="button" disabled={now.page === 0} onClick={() => turnBy.current(-1)}>Previous page</button>
+        <button type="button" disabled={now.page === now.pages - 1} onClick={() => turnBy.current(1)}>Next page</button>
+        <p aria-live="polite">{chapters[now.chapter].name}, page {now.page + 1} of {now.pages}</p>
       </div>
     </div>
   );

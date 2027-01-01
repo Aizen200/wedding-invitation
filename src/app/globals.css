@@ -231,20 +231,16 @@ button { cursor: pointer; }
   :is(.panel:not([data-seen]), [inert] > .stage) .line-v { scale: 1 0; }
 }
 /* Side by side, the second family begins as the first is completed */
-.panel + .panel .tree { --wait: 2.6s; }
+@media not (max-aspect-ratio: 1/1) { .panel + .panel .tree { --wait: 2.6s; } }
 
-/* Phones: both families on one page. Each couple's child sits between them, just below the line that joins them. */
+/* Phones: each family has a page to itself */
 @media (max-aspect-ratio: 1/1) {
-  .slide:has(.tree) { flex-direction: column; }
-  .slide:has(.tree) .panel { background: none; }
-  .slide:has(.tree) { background: url("/parchment.webp") center / 900px; }
-  .panel + .panel > .tree::before { content: ""; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; margin: 0; background: linear-gradient(90deg, transparent, #b9853a, transparent); }
-  .tree { --u: min(1vw, 100svh / 196); --f1: calc(var(--u) * 15.5); --f2: calc(var(--u) * 17); --f3: calc(var(--u) * 20); --gap: calc(var(--u) * 1.5); --tuck: calc(var(--u) * 17.5); padding: calc(var(--u) * 2) 2vw; }
-  .tree h2 { font-size: calc(var(--u) * 5.2); margin-bottom: .45em; }
-  .pair figcaption { min-height: 3.45em; font-size: min(var(--u) * 3.1, 2.85vw); }
-  .parent { font-size: calc(var(--u) * 3.1); } .child { font-size: calc(var(--u) * 3.8); }
-  .person figcaption { margin-top: .2em; }
-  .couple-stem { bottom: calc(var(--tuck) * .8); }
+  .slide[data-split] { display: contents; }
+  .slide[data-split]::after { content: none; }
+  .slide[data-split] .panel { position: absolute; inset: 0; box-shadow: 0 2px 0 #fff3d2, 0 16px 60px 6px rgb(20 4 2 / .75); }
+  .slide[data-split] .panel::after { opacity: var(--shade, 0); }
+  .pair figcaption { font-size: calc(var(--u) * 2.6); }
+  .tree h2 { color: var(--color-rust); }
 }
 
 /* ---------- Ambient detail ---------- */

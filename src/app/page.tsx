@@ -62,7 +62,7 @@ const chapters: Chapter[] = [
     ],
   },
   {
-    id: "families", name: "Families",
+    id: "families", name: "Families", split: true,
     panels: [
         <FamilyTree key="shah" family={shah} />,
         <FamilyTree key="gada" family={gada} />,
