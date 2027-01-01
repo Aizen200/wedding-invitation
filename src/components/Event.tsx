@@ -33,17 +33,12 @@ export function Diyas() {
   ));
 }
 
-/** Full-page artwork, facing its details. */
-export function Scene({ image, alt, effect, children }: {
-  image: StaticImageData; alt: string; effect: ReactNode; children: ReactNode;
-}) {
+/** A painted scene with its ambient effect, for the arch. `focus` is how far down its subject sits, which phones crop to. */
+export function Scene({ image, alt, effect, focus }: { image: StaticImageData; alt: string; effect: ReactNode; focus: number }) {
   return (
-    <div className="scene-page">
-      <div className="scene" style={{ aspectRatio: `${image.width} / ${image.height}`, "--ratio": image.width / image.height } as CSSProperties}>
-        <Image src={image} alt={alt} sizes="(max-aspect-ratio: 1/1) 100vw, 60vw" className="size-full" />
-        <div aria-hidden className="absolute inset-0">{effect}</div>
-      </div>
-      {children}
+    <div className="scene" style={{ aspectRatio: `${image.width} / ${image.height}`, "--ratio": image.width / image.height, "--focus": focus } as CSSProperties}>
+      <Image src={image} alt={alt} sizes="(max-aspect-ratio: 1/1) 90vw, 45vw" className="size-full" />
+      <div aria-hidden className="absolute inset-0">{effect}</div>
     </div>
   );
 }

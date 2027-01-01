@@ -3,7 +3,7 @@ import { Countdown } from "@/components/Countdown";
 import { Envelope } from "@/components/Envelope";
 import { Blossoms, Diyas, Scene, Sunbeams, Venue } from "@/components/Event";
 import { FamilyTree } from "@/components/FamilyTree";
-import { Palace, Title } from "@/components/Panels";
+import { Palace, Plaque, Window } from "@/components/Panels";
 import { Slides, type Chapter } from "@/components/Slides";
 import { gada, shah } from "@/content/families";
 import medallion from "@/assets/medallion.webp";
@@ -20,11 +20,15 @@ const chapters: Chapter[] = [
     id: "invitation", name: "Invitation",
     panels: [
         <Palace key="hero">
-          <div className="names">
-            <p>Together with their families</p>
-            <h1><span>Himakshi</span> <em>&amp;</em> <span>Jatan</span></h1>
-            <p>are getting married!</p>
-            <p className="names-date">2nd February 2027</p>
+          <div className="invite">
+            <i aria-hidden className="invite-arch" />
+            <div className="names">
+              <i role="img" aria-label="Shri Ganesha" className="ganesha" />
+              <p>Together with their families</p>
+              <h1><span>Himakshi</span> <em>&amp;</em> <span>Jatan</span></h1>
+              <p>are getting married!</p>
+              <p className="names-date">2nd February 2027</p>
+            </div>
           </div>
         </Palace>,
     ],
@@ -32,17 +36,21 @@ const chapters: Chapter[] = [
   {
     id: "samarasya", name: "Samarasya",
     panels: [
-        <div key="sam-l" className="union">
-          <Title word="Samarasya" half="left" />
-          <Image src={medallion} alt="Engraving of Shiva and Parvati dancing among lotuses" sizes="(max-aspect-ratio: 1/1) 80vw, 36vw" loading="eager" className="medallion" />
-          <div className="union-text">
-            <h2>Samarasya</h2>
+        <Window key="sam-l">
+          <div className="union">
+            <Image src={medallion} alt="Engraving of Shiva and Parvati dancing among lotuses" sizes="(max-aspect-ratio: 1/1) 80vw, 36vw" loading="eager" className="medallion" />
+            <div>
+              <p>Two souls, one harmony</p>
+              <p lang="gu">બે આત્માઓ, એક સમરસતા</p>
+            </div>
+          </div>
+        </Window>,
+        <Plaque key="sam-r" className="message">
+          <h2>Samarasya</h2>
+          <div className="tall-only">
             <p>Two souls, one harmony</p>
             <p lang="gu">બે આત્માઓ, એક સમરસતા</p>
           </div>
-        </div>,
-        <div key="sam-r" className="page-text paper titled message">
-          <Title word="Samarasya" half="right" />
           <p>In Shaivism, Samarasya is the perfect union of two cosmic energies: Shiva and Parvati.</p>
           <p>Just as their union is timeless and inseparable, may this new bond between <strong>Himakshi &amp; Jatan</strong> be blessed with enduring love, unwavering commitment and deep understanding, today and always.</p>
           <i aria-hidden className="divider" />
@@ -50,7 +58,7 @@ const chapters: Chapter[] = [
             <p>શૈવ દર્શનમાં, સમરસ્ય એટલે બે દિવ્ય શક્તિઓ — શિવ અને પાર્વતીના સંપૂર્ણ મિલનનું પ્રતીક.</p>
             <p>જેમ તેમનું મિલન શાશ્વત અને અતૂટ છે, તેમ <strong>હિમાક્ષી અને જતનના</strong> આ નવા સંબંધને પણ: અખંડ પ્રેમ, અડગ પ્રતિબદ્ધતા અને ઊંડી સમજણનો આશીર્વાદ પ્રાપ્ત થાય — આજે અને સદાય.</p>
           </div>
-        </div>,
+        </Plaque>,
     ],
   },
   {
@@ -63,11 +71,10 @@ const chapters: Chapter[] = [
   {
     id: "haldi", name: "Haldi",
     panels: [
-        <Scene key="haldi-l" image={haldi} effect={<Sunbeams />} alt="Trays of haldi, marigolds and mehendi cones beneath a carved stone arch">
-          <Title word="Haldi" half="left" />
-        </Scene>,
-        <div key="haldi-r" className="page-text paper titled">
-          <Title word="Haldi" half="right" />
+        <Window key="haldi-l">
+          <Scene focus={0.55} image={haldi} effect={<Sunbeams />} alt="Trays of haldi, marigolds and mehendi cones beneath a carved stone arch" />
+        </Window>,
+        <Plaque key="haldi-r">
           <div className="invocation">
             <p>|| Shri Ganeshay Namah ||</p>
             <p>|| Shri Mamal Mataye Namah ||</p>
@@ -84,17 +91,16 @@ const chapters: Chapter[] = [
             query="Hotel Sai Palace Grand, Evershine Nagar, Link Road, Malad West, Mumbai"
           />
           <p className="note">Valet parking available</p>
-        </div>,
+        </Plaque>,
     ],
   },
   {
     id: "wedding", name: "Wedding",
     panels: [
-        <Scene key="wedding-l" image={wedding} effect={<Blossoms />} alt="A palace courtyard with a flower-decked palanquin and a caparisoned elephant">
-          <Title word="Wedding" half="left" />
-        </Scene>,
-        <div key="wedding-r" className="page-text paper titled">
-          <Title word="Wedding" half="right" />
+        <Window key="wedding-l">
+          <Scene focus={0.5} image={wedding} effect={<Blossoms />} alt="A palace courtyard with a flower-decked palanquin and a caparisoned elephant" />
+        </Window>,
+        <Plaque key="wedding-r" className="dense">
           <i role="img" aria-label="Shri Ganesha" className="ganesha" />
           <h2>Wedding Ceremony</h2>
           <p>We, Namrata and Ajay, request your gracious presence on the wedding occasion of our daughter</p>
@@ -112,19 +118,18 @@ const chapters: Chapter[] = [
           <p>Invite for 2 people</p>
           <Venue lines={["Dadar Parsee Colony Gymkhana", "Dr. Babasaheb Ambedkar Road", "Dadar East"]} query={gymkhana} />
           <p className="note">Valet parking available</p>
-        </div>,
+        </Plaque>,
     ],
   },
   {
     id: "reception", name: "Reception",
     panels: [
-        <Scene key="reception-l" image={reception} effect={<Diyas />} alt="A vintage convertible with a Just Married sign in a lamplit palace courtyard">
-          <Title word="Reception" half="left" />
-        </Scene>,
-        <div key="reception-r" className="page-text paper titled dense">
-          <Title word="Reception" half="right" />
+        <Window key="reception-l">
+          <Scene focus={0.6} image={reception} effect={<Diyas />} alt="A vintage convertible with a Just Married sign in a lamplit palace courtyard" />
+        </Window>,
+        <Plaque key="reception-r" className="dense">
           <Image src={shiva} alt="Lord Shiva" className="shiva" />
-          <h2 className="said">Reception</h2>
+          <h2>Reception</h2>
           <p>Two families, two hearts and one beautiful bond to cherish forever. With immense joy, we invite you to celebrate the reception of</p>
           <p className="couple">Himakshi <em>and</em> Jatan</p>
           <div className="when">
@@ -140,7 +145,7 @@ const chapters: Chapter[] = [
             <p>Mrs. Namrata &amp; Mr.&nbsp;Ajay&nbsp;Shah and family</p>
           </div>
           <p className="note">Valet parking available</p>
-        </div>,
+        </Plaque>,
     ],
   },
   {

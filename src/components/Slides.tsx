@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type Chapter = {
   id: string;
@@ -13,8 +13,7 @@ const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 
 /**
  * Full-screen pages bound along the top, like a wall calendar. Every chapter is one page of
- * one or two panels. Wide screens show a whole chapter at a time; tall screens (`single`)
- * give each panel a page of its own.
+ * one or two panels, which sit side by side on wide screens and share one column on phones.
  *
  * One number, `pos`, drives the motion: the bottom edge of the current page lifts and turns
  * up over the top, uncovering the next page beneath it.
@@ -22,49 +21,31 @@ const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 export function Slides({ chapters }: { chapters: Chapter[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const turnBy = useRef<(step: number) => void>(() => {});
-  const [{ page, single }, setView] = useState({ page: 0, single: false });
-
-  // Panels are numbered straight through; `starts` holds the first panel of each chapter.
-  const { starts, owner } = useMemo(() => {
-    const owner = chapters.flatMap((c, i) => c.panels.map(() => i));
-    return { owner, starts: chapters.map((_, i) => owner.indexOf(i)) };
-  }, [chapters]);
-  const lastPage = owner.length - 1;
-  const now = owner[page];
+  const [now, setNow] = useState(0);
+  const last = chapters.length - 1;
 
   useEffect(() => {
     const root = stage.current!;
     const slides = [...root.querySelectorAll<HTMLElement>(".slide")];
-    const panels = [...root.querySelectorAll<HTMLElement>(".panel")];
-    const tall = window.matchMedia("(max-aspect-ratio: 1/1)");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const tall = window.matchMedia("(max-aspect-ratio: 1/1)");
 
-    let isSingle = tall.matches;
-    let current = 0; // panel number
-    let pos = 0; // stops: panels when single, chapters otherwise
+    let current = 0;
+    let pos = 0;
     let frame = 0;
 
-    const stopOf = (p: number) => (isSingle ? p : owner[p]);
-    const pageOf = (stop: number) => (isSingle ? stop : starts[stop]);
-    const lastStop = () => stopOf(lastPage);
-
-    const place = (els: HTMLElement[], on: boolean) => els.forEach((el, i) => {
-      const turn = on ? pos - i : 0; // 0 to 1: lifting away. Below 0: waiting underneath
+    const paint = () => slides.forEach((el, i) => {
+      const turn = pos - i; // 0 to 1: lifting away. Below 0: waiting underneath
       const under = turn < 0 && turn > -1;
-      el.style.zIndex = on ? String(els.length - i) : "";
+      el.style.zIndex = String(slides.length - i);
       el.style.transform = turn > 0 && turn < 1 ? `perspective(300svh) rotateX(${(90 * turn ** 0.75).toFixed(3)}deg)` : "";
       el.style.setProperty("--shade", (under ? -turn * 0.72 : turn > 0 ? turn * 0.4 : 0).toFixed(3));
       el.style.visibility = Math.abs(turn) < 1 ? "" : "hidden";
     });
-    const paint = () => {
-      place(slides, !isSingle);
-      place(panels, isSingle);
-    };
 
     /** The page lies flat: let its arrival animation play. It is reset once the page is out of sight. */
-    const settle = () => panels.forEach((el, i) => {
-      const shown = isSingle ? i === current : owner[i] === owner[current];
-      el.toggleAttribute("data-seen", shown);
+    const settle = () => slides.forEach((el, i) => {
+      for (const panel of el.children) panel.toggleAttribute("data-seen", i === current);
     });
 
     const glide = (to: number, released = false) => {
@@ -91,25 +72,26 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
       frame = requestAnimationFrame(step);
     };
 
-    const go = (stop: number, released = false) => {
-      const to = clamp(stop, 0, lastStop());
-      current = pageOf(to);
-      setView({ page: current, single: isSingle });
-      const id = chapters[owner[current]].id;
-      history.replaceState(history.state, "", current ? `#${id}` : location.pathname + location.search);
-      glide(to, released);
+    const go = (to: number, released = false) => {
+      current = clamp(to, 0, last);
+      setNow(current);
+      history.replaceState(history.state, "", current ? `#${chapters[current].id}` : location.pathname + location.search);
+      glide(current, released);
     };
-    turnBy.current = (d) => go(stopOf(current) + d);
+    turnBy.current = (d) => go(current + d);
 
+    /** On phones a page that is slightly too long is set a little smaller, so it never needs scrolling. */
     const fit = () => {
-      isSingle = tall.matches;
-      for (const el of root.querySelectorAll<HTMLElement>(".page-text")) el.toggleAttribute("data-scroll", el.scrollHeight > el.clientHeight + 1);
-      pos = stopOf(current);
-      go(pos);
+      for (const el of root.querySelectorAll<HTMLElement>(".page-text")) {
+        const over = () => el.scrollHeight > el.clientHeight + 1;
+        el.style.removeProperty("--fit");
+        for (let size = 0.97; tall.matches && over() && size > 0.78; size -= 0.03) el.style.setProperty("--fit", size.toFixed(2));
+        el.toggleAttribute("data-scroll", over());
+      }
     };
-    /** First panel of the chapter named in the address, or the opening slide */
-    const linked = () => starts[Math.max(0, chapters.findIndex((c) => c.id === location.hash.slice(1)))];
-    const fromHash = () => go(stopOf(linked()));
+    /** The chapter named in the address, or the opening page */
+    const linked = () => Math.max(0, chapters.findIndex((c) => c.id === location.hash.slice(1)));
+    const fromHash = () => go(linked());
 
     // --- drag up or down, or swipe sideways ---
     let grab: { id: number; x: number; y: number; pos: number; stop: number; axis: "" | "x" | "y"; at: number } | null = null;
@@ -118,7 +100,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     const down = (e: PointerEvent) => {
       dragged = false;
       if (!e.isPrimary || e.button || (e.target as Element).closest("button")) return;
-      grab = { id: e.pointerId, x: e.clientX, y: e.clientY, pos, stop: stopOf(current), axis: "", at: e.timeStamp };
+      grab = { id: e.pointerId, x: e.clientX, y: e.clientY, pos, stop: current, axis: "", at: e.timeStamp };
     };
     const move = (e: PointerEvent) => {
       if (!grab || e.pointerId !== grab.id) return;
@@ -137,7 +119,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
         return;
       }
       if (still.matches || grab.axis === "x") return;
-      pos = clamp(grab.pos - dy / root.clientHeight, Math.max(0, grab.stop - 1), Math.min(lastStop(), grab.stop + 1));
+      pos = clamp(grab.pos - dy / root.clientHeight, Math.max(0, grab.stop - 1), Math.min(last, grab.stop + 1));
       paint();
     };
     const up = (e: PointerEvent) => {
@@ -178,14 +160,14 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
       sum += d * (e.deltaMode ? 30 : 1);
       if (Math.abs(sum) < 30) return;
       turnedAt = e.timeStamp;
-      go(stopOf(current) + Math.sign(sum));
+      go(current + Math.sign(sum));
       sum = 0;
     };
 
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || root.closest("[inert]")) return; // still in the envelope
-      const now = stopOf(current);
-      const to = { ArrowRight: now + 1, ArrowDown: now + 1, PageDown: now + 1, ArrowLeft: now - 1, ArrowUp: now - 1, PageUp: now - 1, Home: 0, End: lastStop() }[e.key];
+      const now = current;
+      const to = { ArrowRight: now + 1, ArrowDown: now + 1, PageDown: now + 1, ArrowLeft: now - 1, ArrowUp: now - 1, PageUp: now - 1, Home: 0, End: last }[e.key];
       if (to === undefined) return;
       e.preventDefault();
       go(to);
@@ -193,8 +175,11 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     // The browser's own image and link dragging would cancel the swipe
     const noDrag = (e: Event) => e.preventDefault();
     current = linked(); // a link to a chapter starts there
+    pos = current;
+    go(current);
     fit();
-    tall.addEventListener("change", fit);
+    document.fonts.ready.then(fit);
+    window.addEventListener("resize", fit);
     window.addEventListener("hashchange", fromHash);
     window.addEventListener("keydown", key);
     root.addEventListener("wheel", wheel, { passive: false });
@@ -206,7 +191,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
     root.addEventListener("click", click, true);
     return () => {
       cancelAnimationFrame(frame);
-      tall.removeEventListener("change", fit);
+      window.removeEventListener("resize", fit);
       window.removeEventListener("hashchange", fromHash);
       window.removeEventListener("keydown", key);
       root.removeEventListener("wheel", wheel);
@@ -217,9 +202,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
       root.removeEventListener("pointercancel", up);
       root.removeEventListener("click", click, true);
     };
-  }, [chapters, owner, starts, lastPage]);
-
-  const atEnd = single ? page === lastPage : now === chapters.length - 1;
+  }, [chapters, last]);
 
   return (
     <div ref={stage} className="stage">
@@ -227,7 +210,7 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
         {chapters.map((c, i) => (
           <section key={c.id} aria-label={c.name} className="slide">
             {c.panels.map((panel, k) => {
-              const open = single ? starts[i] + k === page : i === now;
+              const open = i === now;
               return <div key={k} className="panel" inert={!open} data-active={open || undefined}>{panel}</div>;
             })}
           </section>
@@ -236,9 +219,9 @@ export function Slides({ chapters }: { chapters: Chapter[] }) {
 
       {/* Keyboard and screen-reader controls: they appear only when focused */}
       <div className="controls">
-        <button type="button" disabled={page === 0} onClick={() => turnBy.current(-1)}>Previous page</button>
-        <button type="button" disabled={atEnd} onClick={() => turnBy.current(1)}>Next page</button>
-        <p aria-live="polite">{chapters[now].name}, page {(single ? page : now) + 1} of {single ? lastPage + 1 : chapters.length}</p>
+        <button type="button" disabled={now === 0} onClick={() => turnBy.current(-1)}>Previous page</button>
+        <button type="button" disabled={now === last} onClick={() => turnBy.current(1)}>Next page</button>
+        <p aria-live="polite">{chapters[now].name}, page {now + 1} of {chapters.length}</p>
       </div>
     </div>
   );
